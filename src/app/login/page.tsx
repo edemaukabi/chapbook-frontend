@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, BookOpen, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import ResendConfirmation from "@/components/auth/ResendConfirmation";
+import { apiErrorMessage } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -28,6 +30,7 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState("");
 
   const next = searchParams.get("next") ?? "/dashboard";
 
@@ -46,6 +49,7 @@ function LoginForm() {
     if (!password) newErrors.password = "Password is required";
     if (newErrors.email || newErrors.password) { setErrors(newErrors); return; }
     setLoading(true);
+    setUnconfirmedEmail("");
     try {
       await login(email, password);
       toast.success("Welcome back!");
@@ -53,12 +57,12 @@ function LoginForm() {
       // Calling router.replace here races with React's state update and can
       // cause the dashboard to render before user is set, triggering a redirect loop.
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { non_field_errors?: string[]; detail?: string } } })
-          ?.response?.data?.non_field_errors?.[0] ??
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-        "Invalid credentials";
-      toast.error(msg);
+      const data = (err as { response?: { data?: { code?: string[]; non_field_errors?: string[] } } })?.response?.data;
+      if (data?.code?.[0] === "email_not_confirmed") {
+        setUnconfirmedEmail(email);
+        return;
+      }
+      toast.error(data?.non_field_errors?.[0] ?? apiErrorMessage(err, "We couldn't log you in. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -173,6 +177,19 @@ function LoginForm() {
             </div>
             <FieldError msg={errors.password} />
           </div>
+
+          {unconfirmedEmail && (
+            <div
+              role="alert"
+              style={{ padding: "12px 14px", border: "1px solid var(--border-color)", borderRadius: "var(--radius-md)", background: "var(--bg-elevated)" }}
+            >
+              <p style={{ fontSize: "0.9rem", color: "var(--text-primary)", lineHeight: 1.6 }}>
+                Confirm your email before you log in. Open the link we sent to{" "}
+                <strong style={{ overflowWrap: "anywhere" }}>{unconfirmedEmail}</strong>.
+              </p>
+              <ResendConfirmation key={unconfirmedEmail} email={unconfirmedEmail} />
+            </div>
+          )}
 
           <div style={{ textAlign: "right" }}>
             <Link

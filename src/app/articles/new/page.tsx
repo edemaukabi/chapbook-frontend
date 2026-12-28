@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { ImagePlus, X, Send } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { apiErrorMessage } from "@/lib/utils";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 const RichTextEditor = dynamic(
@@ -109,6 +110,11 @@ export default function NewArticlePage() {
     } catch (err: unknown) {
       const response = (err as { response?: { data?: unknown; status?: number } })?.response;
       const raw = response?.data;
+
+      if (response?.status === 429) {
+        toast.error(apiErrorMessage(err, "Failed to publish article"));
+        return;
+      }
 
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
         toast.error(`Server error (${response?.status ?? "unknown"}) — please try again`);

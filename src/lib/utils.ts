@@ -45,3 +45,12 @@ export function getInitials(name: string): string {
     .toUpperCase()
     .slice(0, 2);
 }
+
+export function apiErrorMessage(err: unknown, fallback: string): string {
+  const response = (err as { response?: { status?: number; headers?: Record<string, string> } })?.response;
+  if (response?.status !== 429) return fallback;
+  const minutes = Math.ceil(Number(response.headers?.["retry-after"]) / 60);
+  if (!minutes) return "You've done that too many times. Please try again later.";
+  if (minutes > 90) return `You've done that too many times. Try again in about ${Math.round(minutes / 60)} hours.`;
+  return `You've done that too many times. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+}

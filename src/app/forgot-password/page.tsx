@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, ArrowLeft, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { apiErrorMessage } from "@/lib/utils";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,8 +24,8 @@ export default function ForgotPasswordPage() {
     try {
       await api.post("/auth/password/reset/", { email });
       setSent(true);
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Something went wrong. Please try again."));
     } finally {
       setLoading(false);
     }
