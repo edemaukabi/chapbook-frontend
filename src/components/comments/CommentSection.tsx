@@ -6,7 +6,7 @@ import { MessageCircle, Send, ChevronDown, Reply, Trash2, Edit2, Loader2 } from 
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { formatRelativeDate } from "@/lib/utils";
+import { apiErrorMessage, formatRelativeDate } from "@/lib/utils";
 import type { Comment } from "@/types";
 
 const PAGE_SIZE = 5;
@@ -179,8 +179,8 @@ function CommentItem({ comment, articleId, onDeleted, onReplyPosted, depth = 0 }
       setReplyContent("");
       setReplying(false);
       toast.success("Reply posted");
-    } catch {
-      toast.error("Failed to post reply");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Failed to post reply"));
     } finally {
       setSubmitting(false);
     }
@@ -409,8 +409,8 @@ export default function CommentSection({ articleId }: { articleId: string }) {
       setComments((prev) => [data, ...prev]);
       setNewComment("");
       toast.success("Comment posted");
-    } catch {
-      toast.error("Failed to post comment");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Failed to post comment"));
     } finally {
       setPosting(false);
     }

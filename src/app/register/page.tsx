@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, BookOpen, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import ResendConfirmation from "@/components/auth/ResendConfirmation";
 import api from "@/lib/api";
+import { apiErrorMessage } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,7 +24,8 @@ function FieldError({ msg }: { msg: string }) {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { user, loading: authLoading, refetchUser } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const [sentTo, setSentTo] = useState("");
   const [form, setForm] = useState({
     email: "",
     first_name: "",
@@ -61,9 +64,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await api.post("/auth/registration/", form);
-      await refetchUser();
-      toast.success("Account created! Welcome to Chapbook.");
-      router.replace("/dashboard");
+      setSentTo(form.email);
     } catch (err: unknown) {
       type ErrData = { email?: string[]; password1?: string[]; non_field_errors?: string[] };
       const data = (err as { response?: { data?: ErrData } })?.response?.data;
@@ -71,7 +72,7 @@ export default function RegisterPage() {
         data?.email?.[0] ??
         data?.password1?.[0] ??
         data?.non_field_errors?.[0] ??
-        "Registration failed";
+        apiErrorMessage(err, "Registration failed");
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -133,14 +134,36 @@ export default function RegisterPage() {
             <BookOpen size={24} color="white" />
           </div>
           <h1 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: 6, color: "var(--text-primary)" }}>
-            Create your account
+            {sentTo ? "Check your email" : "Create your account"}
           </h1>
-          <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
-            Join thousands of writers on Chapbook
+          <p style={{ color: sentTo ? "var(--text-secondary)" : "var(--text-muted)", fontSize: "0.9rem", lineHeight: 1.6 }}>
+            {sentTo ? (
+              <>
+                We sent a link to <strong style={{ color: "var(--text-primary)", overflowWrap: "anywhere" }}>{sentTo}</strong>.
+                Open it to confirm your email, then log in.
+              </>
+            ) : (
+              "Join thousands of writers on Chapbook"
+            )}
           </p>
+          {sentTo && (
+            <div style={{ marginTop: 20 }}>
+              <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", lineHeight: 1.6 }}>
+                Nothing after a few minutes? Check your spam folder.
+              </p>
+              <ResendConfirmation email={sentTo} />
+              <button
+                type="button"
+                onClick={() => setSentTo("")}
+                style={{ display: "block", margin: "4px auto 0", padding: "8px 0", background: "none", border: "none", color: "var(--text-muted)", fontSize: "0.85rem", cursor: "pointer" }}
+              >
+                Use a different email
+              </button>
+            </div>
+          )}
         </div>
 
-        <form onSubmit={handleSubmit} noValidate style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <form onSubmit={handleSubmit} noValidate style={{ display: sentTo ? "none" : "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div>
               <label style={{ display: "block", marginBottom: 5, fontSize: "0.82rem", fontWeight: 500, color: "var(--text-secondary)" }}>

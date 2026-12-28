@@ -10,14 +10,17 @@ export interface Profile {
   first_name: string;
   last_name: string;
   full_name: string;
-  email: string;
   profile_photo: string;
-  phone_number: string;
-  gender: "M" | "F" | "O";
   country: string;
   city: string;
   twitter_handle: string;
   about_me: string;
+}
+
+export interface OwnProfile extends Profile {
+  email: string;
+  phone_number: string;
+  gender: "M" | "F" | "O";
 }
 
 export interface Comment {

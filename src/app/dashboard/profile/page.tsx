@@ -7,7 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
-import type { Profile } from "@/types";
+import type { OwnProfile } from "@/types";
 
 const GENDER_OPTIONS = [
   { value: "M", label: "Male" },
@@ -18,7 +18,7 @@ const GENDER_OPTIONS = [
 export default function EditProfilePage() {
   const { user, loading: authLoading } = useRequireAuth();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<OwnProfile | null>(null);
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
@@ -38,7 +38,7 @@ export default function EditProfilePage() {
     const fetchProfile = async () => {
       try {
         const { data } = await api.get("/profiles/me/");
-        const p: Profile = data.profile ?? data;
+        const p: OwnProfile = data.profile ?? data;
         setProfile(p);
         setForm({
           first_name: p.first_name ?? "",
