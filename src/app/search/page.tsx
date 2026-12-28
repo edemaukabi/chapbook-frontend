@@ -29,7 +29,7 @@ function SearchResults() {
     setSearched(true);
     try {
       const res = await fetch(
-        `${API}/articles/?title=${encodeURIComponent(q.trim())}&ordering=-created_at`,
+        `${API}/articles/?search=${encodeURIComponent(q.trim())}`,
         { credentials: "include" }
       );
       if (!res.ok) throw new Error();
@@ -61,7 +61,7 @@ function SearchResults() {
           <span className="gradient-text">Search</span>
         </h1>
         <p style={{ color: "var(--text-secondary)", fontSize: "1rem" }}>
-          Search articles by title or tags
+          Search articles by title, content, author or tag
         </p>
       </div>
 
